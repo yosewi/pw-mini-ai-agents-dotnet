@@ -38,12 +38,24 @@ try
     // Pytanie -> wektor (ten sam model co rozmowy!) -> KNN w Redisie.
     // Pytanie można podać w argumencie: dotnet run -- "Kto zgłaszał opóźnienie dostawy?"
     // Bez argumentu program pyta w pętli; pusta linia kończy.
-    async Task SearchAndPrint(string question)
+    var generator = new AnswerGenerator();
+
+    async Task SearchAndPrint(string question, string filterInput = "")
     {
+        // ===== Etap 5: opcjonalny filtr po kliencie (K001) albo numerze telefonu =====
+        var filter = SearchFilter.Parse(filterInput, out var filterDescription);
+
         var queryVector = await embedder.EmbedAsync(question);
-        var results = store.Search(queryVector, topK: Config.TopK);
-        Console.WriteLine($"Wyniki dla: \"{question}\"");
+        var results = store.Search(queryVector, topK: Config.TopK, filter: filter);
+        Console.WriteLine($"Wyniki dla: \"{question}\" ({filterDescription})");
         ResultPrinter.Print(results);
+
+        // ===== Etap 4: odpowiedź modelu na podstawie znalezionych rozmów =====
+        var answer = await generator.AnswerAsync(question, results);
+        Console.ForegroundColor = ConsoleColor.Green;
+        Console.WriteLine($"Odpowiedź: {answer}");
+        Console.ResetColor();
+        Console.WriteLine();
     }
 
     if (args.Length > 0)
@@ -59,7 +71,10 @@ try
             if (string.IsNullOrEmpty(question))
                 break;
 
-            await SearchAndPrint(question);
+            Console.Write("Filtr - numer klienta (np. K001) lub telefonu (Enter = bez filtra): ");
+            var filterInput = Console.ReadLine() ?? "";
+
+            await SearchAndPrint(question, filterInput);
         }
     }
 }

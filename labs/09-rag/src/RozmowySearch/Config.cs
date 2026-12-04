@@ -14,4 +14,12 @@ public static class Config
 
     // Wyszukiwanie: ile najbliższych rozmów zwracać
     public const int TopK = 3;
+
+    // Odpowiedź na pytanie (etap 4)
+    public const string ChatModel = "qwen2.5:3b";    // ollama pull qwen2.5:3b
+
+    // Rozmowy o podobieństwie poniżej progu nie trafiają do modelu.
+    // Gdy żadna nie przejdzie, od razu "brak informacji".
+    // Wartość do dostrojenia: sprawdźcie podobieństwa dla pytania o leasing.
+    public const double MinSimilarity = 0.5;
 }
