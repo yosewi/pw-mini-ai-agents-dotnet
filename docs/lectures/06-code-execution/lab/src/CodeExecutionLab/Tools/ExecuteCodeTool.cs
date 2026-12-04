@@ -16,9 +16,9 @@ public sealed class ExecuteCodeTool(ICodeRuntime runtime, ExecutionLimits? limit
     public void StartNewTask() => _attempts = 0;
 
     [Description("Wykonuje kod w wybranym języku i zwraca stdout, stderr oraz kod wyjścia. " +
-                 "Program musi wypisać wynik na standardowe wyjście (print / console.log).")]
+                 "Program musi wypisać wynik na standardowe wyjście (print / console.log / println!).")]
     public async Task<string> ExecuteCodeAsync(
-        [Description("Język kodu: 'python' albo 'javascript'.")] string language,
+        [Description("Język kodu: 'python', 'javascript' albo 'rust'.")] string language,
         [Description("Kod źródłowy do wykonania. Bez dostępu do sieci i plików.")] string code,
         CancellationToken cancellationToken = default)
     {
@@ -32,7 +32,9 @@ public sealed class ExecuteCodeTool(ICodeRuntime runtime, ExecutionLimits? limit
 
         if (!Enum.TryParse<CodeLanguage>(language, ignoreCase: true, out var parsed)
             && !(language.Equals("js", StringComparison.OrdinalIgnoreCase)
-                 && (parsed = CodeLanguage.JavaScript) == CodeLanguage.JavaScript))
+                 && (parsed = CodeLanguage.JavaScript) == CodeLanguage.JavaScript)
+            && !(language.Equals("rs", StringComparison.OrdinalIgnoreCase)
+                 && (parsed = CodeLanguage.Rust) == CodeLanguage.Rust))
         {
             return Format(ExecutionResult.Rejected($"Nieobsługiwany język: '{language}'."));
         }

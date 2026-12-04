@@ -12,9 +12,13 @@ public class RuntimeContractTests
 {
     private static readonly string RuntimeName = Environment.GetEnvironmentVariable("CODE_RUNTIME") ?? "python";
     private static readonly CodeLanguage Language = RuntimeFactory.LanguageFor(RuntimeName);
-    private static readonly bool IsJs = Language == CodeLanguage.JavaScript;
 
-    private static string Code(string python, string javascript) => IsJs ? javascript : python;
+    private static string Code(string python, string javascript, string rust) => Language switch
+    {
+        CodeLanguage.JavaScript => javascript,
+        CodeLanguage.Rust => rust,
+        _ => python
+    };
 
     private static async Task<ExecutionResult> RunAsync(ICodeRuntime runtime, string code, TimeSpan? timeout = null, CancellationToken ct = default)
     {
@@ -32,7 +36,9 @@ public class RuntimeContractTests
     [SkippableFact]
     public async Task ExecutesValidProgram()
     {
-        var result = await RunAsync(RuntimeFactory.CreateBase(RuntimeName), Code("print('ok')", "console.log('ok')"));
+        var result = await RunAsync(
+            RuntimeFactory.CreateBase(RuntimeName),
+            Code("print('ok')", "console.log('ok')", "fn main() { println!(\"ok\"); }"));
 
         Assert.Equal(ExecutionStatus.Succeeded, result.Status);
         Assert.Equal(0, result.ExitCode);
@@ -41,7 +47,9 @@ public class RuntimeContractTests
     [SkippableFact]
     public async Task ReadsResultFromStdout()
     {
-        var result = await RunAsync(RuntimeFactory.CreateBase(RuntimeName), Code("print(6 * 7)", "console.log(6 * 7)"));
+        var result = await RunAsync(
+            RuntimeFactory.CreateBase(RuntimeName),
+            Code("print(6 * 7)", "console.log(6 * 7)", "fn main() { println!(\"{}\", 6 * 7); }"));
 
         Assert.Contains("42", result.Stdout);
     }
@@ -49,7 +57,9 @@ public class RuntimeContractTests
     [SkippableFact]
     public async Task ReportsSyntaxError()
     {
-        var result = await RunAsync(RuntimeFactory.CreateBase(RuntimeName), Code("def (:", "function ("));
+        var result = await RunAsync(
+            RuntimeFactory.CreateBase(RuntimeName),
+            Code("def (:", "function (", "fn main( {"));
 
         Assert.Equal(ExecutionStatus.Failed, result.Status);
         Assert.False(string.IsNullOrWhiteSpace(result.Stderr));
@@ -58,7 +68,9 @@ public class RuntimeContractTests
     [SkippableFact]
     public async Task ReportsRuntimeError()
     {
-        var result = await RunAsync(RuntimeFactory.CreateBase(RuntimeName), Code("raise ValueError('x')", "throw new Error('x')"));
+        var result = await RunAsync(
+            RuntimeFactory.CreateBase(RuntimeName),
+            Code("raise ValueError('x')", "throw new Error('x')", "fn main() { panic!(\"x\"); }"));
 
         Assert.Equal(ExecutionStatus.Failed, result.Status);
         Assert.False(string.IsNullOrWhiteSpace(result.Stderr));
@@ -68,7 +80,13 @@ public class RuntimeContractTests
     public async Task EnforcesFiveSecondTimeout()
     {
         var runtime = new TimeoutRuntime(RuntimeFactory.CreateBase(RuntimeName));
-        var result = await RunAsync(runtime, Code("import time\ntime.sleep(60)", "while (true) {}"), TimeSpan.FromSeconds(5));
+        var result = await RunAsync(
+            runtime,
+            Code(
+                "import time\ntime.sleep(60)",
+                "while (true) {}",
+                "fn main() { std::thread::sleep(std::time::Duration::from_secs(60)); }"),
+            TimeSpan.FromSeconds(5));
 
         Assert.Equal(ExecutionStatus.TimedOut, result.Status);
     }
@@ -79,7 +97,10 @@ public class RuntimeContractTests
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(1));
         var result = await RunAsync(
             RuntimeFactory.CreateBase(RuntimeName),
-            Code("while True:\n    pass", "while (true) {}"),
+            Code(
+                "while True:\n    pass",
+                "while (true) {}",
+                "fn main() { loop { std::thread::sleep(std::time::Duration::from_millis(50)); } }"),
             TimeSpan.FromSeconds(30),
             cts.Token);
 

@@ -3,7 +3,8 @@ namespace CodeExecutionLab.Runtimes;
 public enum CodeLanguage
 {
     Python,
-    JavaScript
+    JavaScript,
+    Rust
 }
 
 /// <summary>Żądanie wykonania kodu.</summary>

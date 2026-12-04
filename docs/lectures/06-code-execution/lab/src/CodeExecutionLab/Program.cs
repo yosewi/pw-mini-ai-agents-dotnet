@@ -5,10 +5,10 @@ using CodeExecutionLab.Tools;
 
 var settings = LabSettings.FromEnvironment();
 var runtime = RuntimeFactory.Create(settings.RuntimeName);
-var codeTool = new ExecuteCodeTool(runtime);
-var agent = CodeAgentFactory.Create(settings.OllamaUrl, settings.Model, codeTool);
+var codeTool = new ExecuteCodeTool(new StopwatchRuntime(runtime));
+var agent = CodeAgentFactory.Create(settings, codeTool);
 
-Console.WriteLine($"Runtime: {settings.RuntimeName} | Model: {settings.Model}");
+Console.WriteLine($"Provider: {settings.Provider} ({settings.EndpointUrl}) | Runtime: {settings.RuntimeName} | Model: {settings.Model}");
 Console.WriteLine("Wpisz polecenie (pusty wiersz lub 'exit' kończy).");
 
 var session = await agent.CreateSessionAsync();

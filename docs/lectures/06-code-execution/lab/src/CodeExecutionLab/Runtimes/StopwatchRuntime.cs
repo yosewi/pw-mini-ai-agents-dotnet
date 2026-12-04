@@ -13,7 +13,7 @@ public sealed class StopwatchRuntime(ICodeRuntime inner) : ICodeRuntime
         var stopwatch = Stopwatch.StartNew();
         var result = await inner.ExecuteAsync(request, cancellationToken);
         stopwatch.Stop();
-
+        Console.WriteLine($"Execution time: {stopwatch.ElapsedMilliseconds} ms");
         return result with { DurationMs = stopwatch.ElapsedMilliseconds };
     }
 }

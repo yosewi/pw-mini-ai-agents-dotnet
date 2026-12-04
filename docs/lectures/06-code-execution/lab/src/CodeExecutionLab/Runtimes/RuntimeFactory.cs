@@ -16,12 +16,14 @@ public static class RuntimeFactory
         "jint" => new JintRuntime(),
         "node" => new NodeRuntime(),
         "docker" => new DockerRuntime(),
-        _ => throw new ArgumentException($"Nieznany runtime: '{name}'. Dostępne: python, jint, node, docker.", nameof(name))
+        "rust" => new RustRuntime(),
+        _ => throw new ArgumentException($"Nieznany runtime: '{name}'. Dostępne: python, jint, node, docker, rust.", nameof(name))
     };
 
     public static CodeLanguage LanguageFor(string name) => name.ToLowerInvariant() switch
     {
         "jint" or "node" => CodeLanguage.JavaScript,
+        "rust" => CodeLanguage.Rust,
         _ => CodeLanguage.Python
     };
 }
