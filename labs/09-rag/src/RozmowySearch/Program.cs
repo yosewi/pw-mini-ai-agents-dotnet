@@ -1,6 +1,7 @@
 using RozmowySearch;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
+Console.InputEncoding = System.Text.Encoding.UTF8; // polskie znaki w pytaniach
 
 try
 {
@@ -31,6 +32,36 @@ try
     // Redis indeksuje w tle - chwila na dokończenie
     await Task.Delay(500);
     Console.WriteLine($"  w indeksie {Config.IndexName}: {store.CountDocuments()} rozmów");
+    Console.WriteLine();
+
+    // ===== Etap 3: wyszukiwanie rozmów według treści =====
+    // Pytanie -> wektor (ten sam model co rozmowy!) -> KNN w Redisie.
+    // Pytanie można podać w argumencie: dotnet run -- "Kto zgłaszał opóźnienie dostawy?"
+    // Bez argumentu program pyta w pętli; pusta linia kończy.
+    async Task SearchAndPrint(string question)
+    {
+        var queryVector = await embedder.EmbedAsync(question);
+        var results = store.Search(queryVector, topK: Config.TopK);
+        Console.WriteLine($"Wyniki dla: \"{question}\"");
+        ResultPrinter.Print(results);
+    }
+
+    if (args.Length > 0)
+    {
+        await SearchAndPrint(string.Join(" ", args));
+    }
+    else
+    {
+        while (true)
+        {
+            Console.Write("Pytanie (Enter = koniec): ");
+            var question = Console.ReadLine()?.Trim();
+            if (string.IsNullOrEmpty(question))
+                break;
+
+            await SearchAndPrint(question);
+        }
+    }
 }
 catch (InvalidOperationException ex)
 {

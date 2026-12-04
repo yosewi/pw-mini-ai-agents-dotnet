@@ -11,4 +11,7 @@ public static class Config
     public const string RedisConnection = "localhost:6379";
     public const string IndexName = "idx:rozmowy";
     public const string KeyPrefix = "rozmowa:";      // klucze: rozmowa:R001, rozmowa:R002, ...
+
+    // Wyszukiwanie: ile najbliższych rozmów zwracać
+    public const int TopK = 3;
 }

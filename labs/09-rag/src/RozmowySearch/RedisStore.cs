@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using NRedisStack;
 using NRedisStack.RedisStackCommands;
@@ -82,6 +83,32 @@ public class RedisStore
             new("text", call.Transcript),
             new("embedding", ToBytes(embedding))
         });
+    }
+
+    // Wyszukiwanie semantyczne: zwraca topK rozmów najbliższych wektorowi pytania.
+    // filter to warunek RediSearch przed KNN, np. "@client_id:{K001}".
+    // "*" oznacza brak filtra (przyda się w etapie z filtrowaniem).
+    public List<SearchResult> Search(float[] queryVector, int topK = 3, string filter = "*")
+    {
+        var query = new Query($"({filter})=>[KNN {topK} @embedding $vec AS score]")
+            .AddParam("vec", ToBytes(queryVector))
+            .SetSortBy("score")   // rosnąco: mniejsza odległość = lepsze dopasowanie
+            .ReturnFields("call_id", "date", "phone", "client_id", "client_name", "text", "score")
+            .Limit(0, topK)
+            .Dialect(2);          // składnia KNN wymaga DIALECT 2
+
+        var result = _ft.Search(Config.IndexName, query);
+
+        return result.Documents.Select(d => new SearchResult(
+            CallId: d["call_id"].ToString(),
+            Date: d["date"].ToString(),
+            Phone: d["phone"].ToString(),
+            ClientId: d["client_id"].ToString(),
+            ClientName: d["client_name"].ToString(),
+            Text: d["text"].ToString(),
+            // Redis zwraca ODLEGŁOŚĆ cosinusową (0 = identyczne, 2 = przeciwne)
+            Distance: double.Parse(d["score"].ToString(), CultureInfo.InvariantCulture)
+        )).ToList();
     }
 
     // Ile dokumentów jest w indeksie (do sprawdzenia, czy zapis się udał).
